@@ -94,7 +94,7 @@ bool Organizer::loadInputFile(const string& filename) {
     delete itUnit;
     itUnit = new ITUnit(stCount, gtCount);
 
-    // every request is created once and waits in pendingArrivals until its QT
+    
     int R;
     in >> R;
     for (int i = 0; i < R; i++) {
@@ -124,7 +124,6 @@ bool Organizer::loadInputFile(const string& filename) {
     return true;
 }
 
-// moves requests with QT <= currentTime into the ITUnit waiting lists
 void Organizer::releaseArrivals(int currentTime) {
     if (itUnit == nullptr) return;
 
@@ -142,7 +141,6 @@ void Organizer::releaseArrivals(int currentTime) {
     }
 }
 
-// applies cancellation records with CT <= currentTime, in input order
 void Organizer::processCancellations(int currentTime) {
     if (itUnit == nullptr) return;
 
@@ -205,7 +203,6 @@ bool Organizer::writeOutputFile(const string& filename) {
     ofstream out(filename.c_str());
     if (!out) return false;
 
-    // Take completed tickets out of the queue and restore them after writing.
     int rowCount = CompletedTickets.getCount();
     Request** completedRows = new Request*[rowCount + 1];
     int count = 0;
@@ -221,7 +218,6 @@ bool Organizer::writeOutputFile(const string& filename) {
     }
     rowCount = count;
 
-    // Sort completed tickets by FT ascending, then RID ascending.
     for (int i = 0; i < rowCount; i++) {
         for (int j = i + 1; j < rowCount; j++) {
             if (completedRows[j]->getFT() < completedRows[i]->getFT() ||
@@ -234,7 +230,6 @@ bool Organizer::writeOutputFile(const string& filename) {
         }
     }
 
-    // Write completed rows + collect statistics.
     out << "FT RID QT WT ST AT TID LID\n";
     int completedNR = 0;
     int completedSR = 0;
@@ -343,7 +338,6 @@ bool Organizer::simulate(bool interactive, UI* ui, const string& outputFile) {
     while (finishedCount + cancelledCount < totalTickets || !pendingArrivals.isEmpty() || !cancelRecordCT.isEmpty()) {
         tick++;
 
-        // 1) Complete services finishing at this minute (WorkingTechs is ordered by FT, then RID)
         Technician* tech = nullptr;
         while (workingTechs.peek(tech) && tech != nullptr &&
                tech->getCurrentRequest() != nullptr &&
@@ -360,16 +354,12 @@ bool Organizer::simulate(bool interactive, UI* ui, const string& outputFile) {
             }
         }
 
-        // 2) Release arrivals with QT <= tick into the ITUnit waiting lists
         releaseArrivals(tick);
 
-        // 3) Process cancellations with CT <= tick (NR only, waiting or in service)
         processCancellations(tick);
 
-        // 4) Assign waiting tickets: UR (GT, then ST), SR (ST only), NR (GT only)
         itUnit->assignTickets(workingTechs, tick, serviceDuration);
 
-        // 5) Display state in interactive mode
         if (interactive) {
             if (ui != nullptr) {
                 ui->printScreen(tick,
