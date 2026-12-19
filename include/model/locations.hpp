@@ -7,11 +7,7 @@ using namespace std;
 class Locations {
 private:
     string* locationNames;
-<<<<<<< HEAD
-    int* ticketCounts;      // number of tickets requested from each location
-=======
     int* ticketCounts;
->>>>>>> 43d484fe499d0fdedc338c37a76cd730f5507eea
     int count;
 
 public:
@@ -22,9 +18,6 @@ public:
 
     void setLocation(int id, const string& name);
     string getLocation(int id) const;
-
-    void addTicket(int id);
-    int getTicketCount(int id) const;
 
     int getCount() const;
 

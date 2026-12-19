@@ -1,5 +1,6 @@
 #include "system/organizer.hpp"
 #include "system/UI.hpp"
+#include <cstdlib>
 #include <fstream>
 #include <string>
 
@@ -11,11 +12,7 @@ Organizer::Organizer() {
     requestSR      = 0;
     requestUR      = 0;
     tick       = 0;
-<<<<<<< HEAD
-    itUnit = new ITUnit(1, 2);
-=======
     itUnit = nullptr;
->>>>>>> 43d484fe499d0fdedc338c37a76cd730f5507eea
     locations = nullptr;
     serviceDuration = nullptr;
     problemCategory = nullptr;
@@ -51,17 +48,6 @@ Organizer::~Organizer() {
 void Organizer::addRequest(Request* req) {
     if (req == nullptr) return;
 
-<<<<<<< HEAD
-    allRequests.enqueue(req);
-
-    if (locations != nullptr) {
-        locations->addTicket(req->getLID());
-    }
-
-    if (req->getType() == SR)      requestSR++;
-    else if (req->getType() == UR) requestUR++;
-    else                           requestNR++;
-=======
     pendingArrivals.enqueue(req);
     if (req->getType() == SR) {
         requestSR++;
@@ -70,12 +56,19 @@ void Organizer::addRequest(Request* req) {
     } else {
         requestNR++;
     }
->>>>>>> 43d484fe499d0fdedc338c37a76cd730f5507eea
     totalTickets++;
 
     if (locations != nullptr) {
         locations->addTicket(req->getLID());
     }
+}
+
+void Organizer::loadSampleData() {
+    addRequest(new Request(101, 1, 1, 10, SR, 0));
+    addRequest(new Request(102, 1, 2, 15, NR, 0));
+    addRequest(new Request(103, 2, 1, 20, UR, 3));
+    addRequest(new Request(104, 2, 3, 25, SR, 0));
+    addRequest(new Request(105, 3, 2, 10, NR, 0));
 }
 
 bool Organizer::loadInputFile(const string& filename) {
@@ -139,8 +132,6 @@ bool Organizer::loadInputFile(const string& filename) {
     return true;
 }
 
-<<<<<<< HEAD
-=======
 // moves requests with QT <= currentTime into the ITUnit waiting lists
 void Organizer::releaseArrivals(int currentTime) {
     if (itUnit == nullptr) return;
@@ -201,7 +192,6 @@ void Organizer::printState() const {
          << " / " << totalTickets << "\n\n";
 }
 
->>>>>>> 43d484fe499d0fdedc338c37a76cd730f5507eea
 static void writeTwoDecimals(ofstream& out, double value) {
     if (value < 0.0) {
         out << "-";
@@ -253,7 +243,7 @@ bool Organizer::writeOutputFile(const string& filename) {
     }
 
     // Write completed rows + collect statistics.
-    out << "FT RID QT WT ST AT TID LID \n";
+    out << "FT RID QT WT ST AT TID LID\n";
     int completedNR = 0;
     int completedSR = 0;
     int completedUR = 0;
@@ -342,25 +332,14 @@ bool Organizer::writeOutputFile(const string& filename) {
     }
     out << " Total = " << totalBusy << " minutes.\n";
 
-<<<<<<< HEAD
-    // extra line after the required ones: tickets per location
-    if (locations != nullptr) {
-        out << "Location counts:";
-=======
     out << "Location counts:";
     if (locations != nullptr) {
->>>>>>> 43d484fe499d0fdedc338c37a76cd730f5507eea
         for (int i = 1; i <= locations->getCount(); i++) {
             out << " " << locations->getLocation(i) << " = " << locations->getTicketCount(i);
             if (i < locations->getCount()) out << ";";
         }
-<<<<<<< HEAD
-        out << "\n";
-    }
-=======
     }
     out << "\n";
->>>>>>> 43d484fe499d0fdedc338c37a76cd730f5507eea
 
     delete[] completedRows;
     return true;
@@ -402,19 +381,6 @@ bool Organizer::simulate(bool interactive, UI* ui, const string& outputFile) {
         // 4) Assign waiting tickets: UR (GT, then ST), SR (ST only), NR (GT only)
         itUnit->assignTickets(workingTechs, tick, serviceDuration, problemCount);
 
-<<<<<<< HEAD
-        if (interactive && ui != nullptr) {
-            ui->printScreen(tick,
-                            itUnit->getWaitingURList(),
-                            itUnit->getWaitingSRList(),
-                            itUnit->getWaitingNRList(),
-                            itUnit->getFreeSTList(),
-                            itUnit->getFreeGTList(),
-                            &workingTechs,
-                            &CompletedTickets,
-                            &CancelRequests);
-            ui->waitForEnter();
-=======
         // 5) Display state in interactive mode
         if (interactive) {
             if (ui != nullptr) {
@@ -433,7 +399,6 @@ bool Organizer::simulate(bool interactive, UI* ui, const string& outputFile) {
                 cout << "Press Enter to advance to the next minute.\n";
                 cin.get();
             }
->>>>>>> 43d484fe499d0fdedc338c37a76cd730f5507eea
         }
     }
 
