@@ -154,9 +154,7 @@ int ITUnit::getDurationByPC(Queue<int>& serviceDuration, int pc) const {
     return duration;
 }
 
-void ITUnit::assignTickets(WorkingTechs& working,
-                           int currentTime,
-                           Queue<int>& serviceDuration) {
+void ITUnit::assignTickets(WorkingTechs& working,int currentTime, Queue<int>& serviceDuration) {
     if (serviceDuration.isEmpty()) {
         return;
     }
@@ -164,7 +162,7 @@ void ITUnit::assignTickets(WorkingTechs& working,
     bool assignedAny = false;
     do {
         assignedAny = false;
-
+        // UR stuff
         while (!waitingUR.isEmpty() && (!freeGT.isEmpty() || !freeST.isEmpty())) {
             Request* request = nullptr;
             waitingUR.dequeue(request);
@@ -195,7 +193,7 @@ void ITUnit::assignTickets(WorkingTechs& working,
             assignedAny = true;
         }
 
-        // Specialist requests: FCFS, Specialist Technicians only.
+        // SR stuff
         while (!waitingSR.isEmpty() && !freeST.isEmpty()) {
             Request* request = nullptr;
             waitingSR.dequeue(request);
@@ -221,7 +219,7 @@ void ITUnit::assignTickets(WorkingTechs& working,
             assignedAny = true;
         }
 
-        // Normal requests: FCFS, General Technicians only.
+        // NR stuff
         while (!waitingNR.isEmpty() && !freeGT.isEmpty()) {
             Request* request = nullptr;
             waitingNR.dequeue(request);
