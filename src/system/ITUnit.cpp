@@ -36,12 +36,48 @@ int ITUnit::getFreeGTCount() const {
     return freeGT.getCount();
 }
 
+int ITUnit::getSTCount() const {
+    return stCount;
+}
+
+int ITUnit::getGTCount() const {
+    return gtCount;
+}
+
+int ITUnit::getTechnicianCount() const {
+    return stCount + gtCount;
+}
+
+Technician* ITUnit::getTechnicians() const {
+    return technicians;
+}
+
 void ITUnit::returnST(Technician* technician){
     freeST.insert(technician);
 }
 
 void ITUnit::returnGT(Technician* technician){
     freeGT.insert(technician);
+}
+
+WaitingNR* ITUnit::getWaitingNRList() {
+    return &waitingNR;
+}
+
+WaitingSR* ITUnit::getWaitingSRList() {
+    return &waitingSR;
+}
+
+WaitingUR* ITUnit::getWaitingURList() {
+    return &waitingUR;
+}
+
+FreeTechnicianList* ITUnit::getFreeSTList() {
+    return &freeST;
+}
+
+FreeTechnicianList* ITUnit::getFreeGTList() {
+    return &freeGT;
 }
 
 // Waiting NR
@@ -57,7 +93,11 @@ Request* ITUnit::getWaitingNR(){
 }
 
 Request* ITUnit::cancelWaitingNR(int rid){
-    return waitingNR.cancelByRID(rid);
+    Request* request = waitingNR.cancelByRID(rid);
+    if (request != nullptr) {
+        request->setStatus(CANCELLED);
+    }
+    return request;
 }
 
 int ITUnit::getWaitingNRCount() const{
@@ -94,6 +134,157 @@ Request* ITUnit::getWaitingUR(){
 
 int ITUnit::getWaitingURCount() const{
     return waitingUR.getCount();
+}
+
+void ITUnit::assignTickets(WorkingTechs& working,
+                           int currentTime,
+                           const int* serviceDuration,
+                           int problemCount) {
+    if (serviceDuration == nullptr || problemCount <= 0) {
+        return;
+    }
+
+    bool assignedAny = false;
+    do {
+        assignedAny = false;
+
+        // Urgent requests: priority queue order already enforced by WaitingUR.
+        // Try General Technicians first, then Specialist Technicians.
+        while (!waitingUR.isEmpty() && (!freeGT.isEmpty() || !freeST.isEmpty())) {
+            Request* request = nullptr;
+            waitingUR.dequeue(request);
+            if (request == nullptr) {
+                continue;
+            }
+
+            Technician* technician = nullptr;
+            if (!freeGT.isEmpty()) {
+                technician = freeGT.remove();
+            } else {
+                technician = freeST.remove();
+            }
+            if (technician == nullptr) {
+                waitingUR.enqueue(request);
+                break;
+            }
+
+            int duration = serviceDuration[request->getPC()];
+            request->setAT(currentTime);
+            request->setST(currentTime);
+            request->setFT(currentTime + duration);
+            request->setTID(technician->getID());
+            request->setStatus(IN_SERVICE);
+            technician->assign(request);
+            working.enqueue(technician);
+
+            assignedAny = true;
+        }
+
+        // Specialist requests: FCFS, Specialist Technicians only.
+        while (!waitingSR.isEmpty() && !freeST.isEmpty()) {
+            Request* request = nullptr;
+            waitingSR.dequeue(request);
+            if (request == nullptr) {
+                continue;
+            }
+
+            Technician* technician = freeST.remove();
+            if (technician == nullptr) {
+                waitingSR.enqueue(request);
+                break;
+            }
+
+            int duration = serviceDuration[request->getPC()];
+            request->setAT(currentTime);
+            request->setST(currentTime);
+            request->setFT(currentTime + duration);
+            request->setTID(technician->getID());
+            request->setStatus(IN_SERVICE);
+            technician->assign(request);
+            working.enqueue(technician);
+
+            assignedAny = true;
+        }
+
+        // Normal requests: FCFS, General Technicians only.
+        while (!waitingNR.isEmpty() && !freeGT.isEmpty()) {
+            Request* request = nullptr;
+            waitingNR.dequeue(request);
+            if (request == nullptr) {
+                continue;
+            }
+
+            Technician* technician = freeGT.remove();
+            if (technician == nullptr) {
+                waitingNR.enqueue(request);
+                break;
+            }
+
+            int duration = serviceDuration[request->getPC()];
+            request->setAT(currentTime);
+            request->setST(currentTime);
+            request->setFT(currentTime + duration);
+            request->setTID(technician->getID());
+            request->setStatus(IN_SERVICE);
+            technician->assign(request);
+            working.enqueue(technician);
+
+            assignedAny = true;
+        }
+    } while (assignedAny);
+}
+
+Request* ITUnit::cancelInServiceNR(int rid, WorkingTechs& working, int currentTime) {
+    WorkingTechs remaining;
+    Technician* foundTechnician = nullptr;
+    Technician* technician = nullptr;
+
+    while (working.dequeue(technician)) {
+        if (technician == nullptr) {
+            continue;
+        }
+
+        Request* current = technician->getCurrentRequest();
+        if (foundTechnician == nullptr &&
+            current != nullptr &&
+            current->getType() == NR &&
+            current->getRID() == rid) {
+            foundTechnician = technician;
+        } else {
+            remaining.enqueue(technician);
+        }
+    }
+
+    while (remaining.dequeue(technician)) {
+        working.enqueue(technician);
+    }
+
+    if (foundTechnician == nullptr) {
+        return nullptr;
+    }
+
+    Request* request = foundTechnician->getCurrentRequest();
+    int busyInterval = currentTime - request->getAT();
+    if (busyInterval > 0) {
+        foundTechnician->addBusyTime(busyInterval);
+    }
+    foundTechnician->cancelCurrentRequest();
+
+    if (foundTechnician->isST()) {
+        returnST(foundTechnician);
+    } else {
+        returnGT(foundTechnician);
+    }
+
+    return request;
+}
+
+Request* ITUnit::cancelNR(int rid, WorkingTechs& working, int currentTime) {
+    Request* request = cancelWaitingNR(rid);
+    if (request != nullptr) {
+        return request;
+    }
+    return cancelInServiceNR(rid, working, currentTime);
 }
 
 ITUnit::~ITUnit() {
