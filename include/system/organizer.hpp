@@ -10,6 +10,8 @@
 
 using namespace std;
 
+class UI;
+
 class Organizer {
 private:
     // requests wait here until their QT minute
@@ -27,6 +29,9 @@ private:
     int totalTickets;
     int finishedCount;
     int cancelledCount;
+    int requestNR;
+    int requestSR;
+    int requestUR;
     int tick;
 
     // added by hassan for organizer loader
@@ -44,7 +49,8 @@ public:
 
     void addRequest(Request* req);
     void loadSampleData();
-    void simulate(bool interactive = false);
+    bool simulate(bool interactive = false, UI* ui = nullptr,const string& outputFile = "");
+    bool writeOutputFile(const string& filename);
     void printState() const;
 
     // organizer loader function added by hassan

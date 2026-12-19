@@ -29,10 +29,17 @@ int main() {
         ui.printSilentStart();
     }
 
-    org.simulate(interactive);
+    string outputFile = ui.getOutputFile();
+    bool outputCreated = org.simulate(interactive, &ui, outputFile);
 
     if (!interactive) {
-        ui.printSilentEnd();
+        if (outputCreated) {
+            ui.printSilentEnd();
+        } else {
+            cout << "\nFailed to create output file: " << outputFile << "\n";
+        }
+    } else if (!outputCreated) {
+        cout << "\nFailed to create output file: " << outputFile << "\n";
     }
 
     cout << "Simulation ends.\n";
