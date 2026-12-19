@@ -3,10 +3,10 @@
 
 #include <iostream>
 #include <string>
-#include "WaitingUR.hpp"
-#include "WaitingNR.hpp"
-#include "queue.hpp"
-#include "FreeTechnicianList.hpp"
+#include "lists/WaitingUR.hpp"
+#include "lists/WaitingNR.hpp"
+#include "ds/queue.hpp"
+#include "lists/FreeTechnicianList.hpp"
 using namespace std;
 
 class UI {

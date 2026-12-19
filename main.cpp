@@ -1,8 +1,8 @@
 #include <iostream>
 #include <string>
 
-#include "../include/organizer.hpp"
-#include "../include/UI.hpp"
+#include "system/organizer.hpp"
+#include "system/UI.hpp"
 
 using namespace std;
 

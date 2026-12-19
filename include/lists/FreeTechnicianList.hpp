@@ -1,8 +1,8 @@
 #ifndef FREE_TECHNICIAN_LIST
 #define FREE_TECHNICIAN_LIST
 
-#include "PriQueue.hpp"
-#include "Technician.hpp"
+#include "ds/PriQueue.hpp"
+#include "model/Technician.hpp"
 
 class FreeTechnicianList : public PriQueue<Technician*> {
 public:

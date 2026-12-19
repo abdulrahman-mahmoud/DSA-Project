@@ -1,4 +1,4 @@
-#include "../include/Technician.hpp"
+#include "model/Technician.hpp"
 #include <string>
 #include <iostream>
 using namespace std;

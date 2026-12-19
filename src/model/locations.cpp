@@ -1,4 +1,4 @@
-#include "../include/locations.hpp"
+#include "model/locations.hpp"
 
 // array ds
 

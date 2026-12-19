@@ -1,8 +1,8 @@
 #ifndef WAITINGUR_H
 #define WAITINGUR_H
 
-#include "PriQueue.hpp"
-#include "request.hpp"
+#include "ds/PriQueue.hpp"
+#include "model/request.hpp"
 
 class WaitingUR : public PriQueue<Request*> {
 public:

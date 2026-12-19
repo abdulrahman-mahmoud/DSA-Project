@@ -2,7 +2,7 @@
 #define TECHNICIAN
 #include <string>
 #include <iostream>
-#include "request.hpp"
+#include "model/request.hpp"
 
 using namespace std;
 

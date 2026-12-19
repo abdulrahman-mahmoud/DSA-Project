@@ -2,7 +2,7 @@
 #define PRIQUEUE_H
 
 #include <iostream>
-#include "node.hpp"
+#include "ds/node.hpp"
 using namespace std;
 
 template <typename T>

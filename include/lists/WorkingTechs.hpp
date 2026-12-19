@@ -1,8 +1,8 @@
 #ifndef WORKINGTECHS_H
 #define WORKINGTECHS_H
 
-#include "PriQueue.hpp"
-#include "Technician.hpp"
+#include "ds/PriQueue.hpp"
+#include "model/Technician.hpp"
 
 class WorkingTechs : public PriQueue<Technician*> {
 public:

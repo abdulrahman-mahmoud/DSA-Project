@@ -1,4 +1,4 @@
-#include "../include/FreeTechnicianList.hpp"
+#include "lists/FreeTechnicianList.hpp"
 
 // this code for freeST/freeGT
 

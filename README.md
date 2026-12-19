@@ -72,19 +72,19 @@ Both modes must produce identical output files.
 
 ## Build and Run
 
-Compile all `.cpp` files in `src/` with include path `include/`.
+Compile `main.cpp` and all `.cpp` files in `src/` with include path `include/`.
 
 Example using g++:
 
 ```bash
-g++ -std=c++17 src/*.cpp -I include -o it_support
+g++ -std=c++17 main.cpp $(find src -name '*.cpp') -I include -o it_support
 ./it_support
 ```
 
 On Windows:
 
 ```powershell
-g++ -std=c++17 src/*.cpp -I include -o it_support.exe
+g++ -std=c++17 main.cpp (Get-ChildItem -Recurse src -Filter *.cpp | ForEach-Object { $_.FullName }) -I include -o it_support.exe
 .\it_support.exe
 ```
 

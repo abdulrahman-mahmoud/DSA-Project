@@ -1,7 +1,7 @@
 #ifndef STACK_H
 #define STACK_H
 
-#include "node.hpp"
+#include "ds/node.hpp"
 #include <stdexcept>
 
 template <typename T>

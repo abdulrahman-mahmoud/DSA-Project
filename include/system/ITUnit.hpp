@@ -5,11 +5,11 @@ it manges the it dep all , from Waiting NR SR UR and Techniacal
 #ifndef ITUNIT
 #define ITUNIT
 
-#include "Technician.hpp"
-#include "FreeTechnicianList.hpp"
-#include "WaitingNR.hpp"
-#include "WaitingSR.hpp"
-#include "WaitingUR.hpp"
+#include "model/Technician.hpp"
+#include "lists/FreeTechnicianList.hpp"
+#include "lists/WaitingNR.hpp"
+#include "lists/WaitingSR.hpp"
+#include "lists/WaitingUR.hpp"
 
 class ITUnit {
 private:

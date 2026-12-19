@@ -1,8 +1,8 @@
 #ifndef WAITINGSR_H
 #define WAITINGSR_H
 
-#include "Queue.hpp"
-#include "request.hpp"
+#include "ds/queue.hpp"
+#include "model/request.hpp"
 
 class WaitingSR : public Queue<Request*> {
 public:

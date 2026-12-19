@@ -2,14 +2,14 @@
 #define ORGANIZER_H
 
 #include <iostream>
-#include "queue.hpp"
-#include "request.hpp"
-#include "locations.hpp"
-#include "WaitingNR.hpp"
-#include "WaitingSR.hpp"
-#include "WaitingUR.hpp"
-#include "ITUnit.hpp"
-#include "WorkingTechs.hpp"
+#include "ds/queue.hpp"
+#include "model/request.hpp"
+#include "model/locations.hpp"
+#include "lists/WaitingNR.hpp"
+#include "lists/WaitingSR.hpp"
+#include "lists/WaitingUR.hpp"
+#include "system/ITUnit.hpp"
+#include "lists/WorkingTechs.hpp"
 
 using namespace std;
 
