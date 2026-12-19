@@ -17,15 +17,12 @@ class UI;
 
 class Organizer {
 private:
-    WaitingSR waitingSR;
+    Queue<Request*> allRequests;      // loaded requests, waiting for their arrival minute
     Queue<Request*> CancelRequests;
     Queue<Request*> CompletedTickets;
 
     Queue<int> cancelRecordCT;
     Queue<int> cancelRecordRID; 
-
-    WaitingNR waitingNR;
-    WaitingUR waitingUR;
 
     ITUnit* itUnit;
     WorkingTechs workingTechs;
@@ -43,6 +40,12 @@ private:
     Locations* locations;
     int* serviceDuration;
     int problemCount;
+
+    // one function for each step of the minute
+    void processCompletions();
+    void processArrivals();
+    void processCancellations();
+    bool allDone() const;
 
 public:
     Organizer();

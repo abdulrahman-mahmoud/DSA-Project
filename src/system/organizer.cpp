@@ -21,9 +21,10 @@ Organizer::Organizer() {
 
 Organizer::~Organizer() {
     Request* req = nullptr;
-    while (waitingSR.dequeue(req))        { delete req; }
-    while (waitingNR.dequeue(req))        { delete req; }
-    while (waitingUR.dequeue(req))        { delete req; }
+    while (allRequests.dequeue(req))      { delete req; }
+    while (itUnit->getWaitingSRList()->dequeue(req)) { delete req; }
+    while (itUnit->getWaitingNRList()->dequeue(req)) { delete req; }
+    while (itUnit->getWaitingURList()->dequeue(req)) { delete req; }
     while (CompletedTickets.dequeue(req)) { delete req; }
     while (CancelRequests.dequeue(req))   { delete req; }
     delete itUnit;
@@ -34,16 +35,11 @@ Organizer::~Organizer() {
 void Organizer::addRequest(Request* req) {
     if (req == nullptr) return;
 
-    if (req->getType() == SR) {
-        waitingSR.enqueue(req);
-        requestSR++;
-    } else if (req->getType() == UR) {
-        waitingUR.enqueue(req);
-        requestUR++;
-    } else {
-        waitingNR.enqueue(req);
-        requestNR++;
-    }
+    allRequests.enqueue(req);
+
+    if (req->getType() == SR)      requestSR++;
+    else if (req->getType() == UR) requestUR++;
+    else                           requestNR++;
     totalTickets++;
 }
 
@@ -114,14 +110,9 @@ bool Organizer::loadInputFile(const string& filename) {
 
 void Organizer::printState() const {
     cout << "           [Step " << tick << "]\n";
-    cout << "WaitingSR (" << waitingSR.getCount() << "): ";
-    waitingSR.print();
-
-    cout << "WaitingNR (" << waitingNR.getCount() << "): ";
-    waitingNR.print();
-
-    cout << "WaitingUR (" << waitingUR.getCount() << "): ";
-    waitingUR.print();
+    cout << "WaitingSR (" << itUnit->getWaitingSRCount() << ")\n";
+    cout << "WaitingNR (" << itUnit->getWaitingNRCount() << ")\n";
+    cout << "WaitingUR (" << itUnit->getWaitingURCount() << ")\n";
 
     cout << "Completed (" << CompletedTickets.getCount() << "): ";
     CompletedTickets.print();
@@ -155,6 +146,9 @@ static void writeTwoDecimals(ofstream& out, double value) {
 bool Organizer::writeOutputFile(const string& filename) {
     ofstream out(filename.c_str());
     if (!out) return false;
+
+    // column header of the completed-requests table
+    out << "FT RID QT WT ST AT TID LID\n";
 
     // Take completed tickets out of the queue and restore them after writing.
     int rowCount = CompletedTickets.getCount();
@@ -278,107 +272,90 @@ bool Organizer::writeOutputFile(const string& filename) {
     return true;
 }
 
+// Step 1: finish every service whose finish time FT has come
+void Organizer::processCompletions() {
+    Technician* tech = nullptr;
+
+    while (workingTechs.peek(tech)) {
+        Request* req = tech->getCurrentRequest();
+        if (req->getFT() > tick) break;      // the first one is not finished yet
+
+        workingTechs.dequeue(tech);
+        tech->complete();                    // adds the busy time and sets COMPLETED
+
+        if (tech->isST()) itUnit->returnST(tech);
+        else              itUnit->returnGT(tech);
+
+        CompletedTickets.enqueue(req);
+        finishedCount++;
+    }
+}
+
+// Step 2: requests that arrived go to their waiting list in ITUnit
+void Organizer::processArrivals() {
+    Request* req = nullptr;
+
+    while (allRequests.peek(req) && req->getQT() <= tick) {
+        allRequests.dequeue(req);
+
+        if (req->getType() == SR) {
+            itUnit->addWaitingSR(req);
+        } else if (req->getType() == UR) {
+            itUnit->addWaitingUR(req);
+        } else {
+            itUnit->addWaitingNR(req);
+        }
+    }
+}
+
+// Step 3: cancellations (ITUnit accepts only NR requests that are waiting or in service)
+void Organizer::processCancellations() {
+    int ct;
+    int rid;
+
+    while (cancelRecordCT.peek(ct) && ct <= tick) {
+        cancelRecordCT.dequeue(ct);
+        cancelRecordRID.dequeue(rid);
+
+        Request* req = itUnit->cancelNR(rid, workingTechs, tick);
+        if (req != nullptr) {
+            CancelRequests.enqueue(req);
+            cancelledCount++;
+        }
+    }
+}
+
+// the simulation ends when nothing is left to do
+bool Organizer::allDone() const {
+    if (!allRequests.isEmpty())    return false;
+    if (!cancelRecordCT.isEmpty()) return false;
+    if (itUnit->getWaitingURCount() > 0) return false;
+    if (itUnit->getWaitingSRCount() > 0) return false;
+    if (itUnit->getWaitingNRCount() > 0) return false;
+
+    int freeTechs = itUnit->getFreeSTCount() + itUnit->getFreeGTCount();
+    return freeTechs == itUnit->getTechnicianCount();
+}
+
 bool Organizer::simulate(bool interactive, UI* ui, const string& outputFile) {
     if (interactive) {
         cout << "       Starting Simulation (Total: " << totalTickets << " Tickets) \n\n";
     }
 
-    while (finishedCount + cancelledCount < totalTickets) {
-        tick++;
+    tick = 1;
 
-        int r = (rand() % 100) + 1;
-
-        if (r >= 10 && r < 20) {
-            if (!waitingUR.isEmpty()) {
-                Request* req = nullptr;
-                waitingUR.dequeue(req);
-                req->setStatus(COMPLETED);
-                req->setFT(tick);
-                CompletedTickets.enqueue(req);
-                finishedCount++;
-                if (interactive) {
-                    cout << ">> UR #" << req->getRID() << " moved to Finished.\n";
-                }
-            }
-        }
-        else if (r >= 20 && r < 30) {
-            if (!waitingSR.isEmpty()) {
-                Request* req = nullptr;
-                waitingSR.dequeue(req);
-                req->setStatus(COMPLETED);
-                req->setFT(tick);
-                CompletedTickets.enqueue(req);
-                finishedCount++;
-                if (interactive) {
-                    cout << ">> SR #" << req->getRID() << " moved to Finished.\n";
-                }
-            }
-        }
-        else if (r >= 30 && r < 45) {
-            if (!waitingNR.isEmpty()) {
-                Request* req = nullptr;
-                waitingNR.dequeue(req);
-                req->setStatus(COMPLETED);
-                req->setFT(tick);
-                CompletedTickets.enqueue(req);
-                finishedCount++;
-                if (interactive) {
-                    cout << ">> NR #" << req->getRID() << " moved to Finished.\n";
-                }
-            }
-        }
-        else if (r >= 45 && r < 50) {
-            if (!waitingNR.isEmpty()) {
-                Request* req = nullptr;
-                waitingNR.dequeue(req);
-                if (req != nullptr) {
-                    req->setStatus(CANCELLED);
-                    CancelRequests.enqueue(req);
-                    cancelledCount++;
-                    if (interactive) {
-                        cout << ">> NR #" << req->getRID() << " cancelled.\n";
-                    }
-                }
-            }
-        }
-        else if (r >= 50 && r < 60) {
-            Technician* t = itUnit->getFreeST();
-            if (t != nullptr) {
-                workingTechs.enqueue(t);
-                if (interactive) {
-                    cout << ">> ST #" << t->getID() << " moved to busy.\n";
-                }
-            }
-        }
-        else if (r >= 60 && r < 70) {
-            Technician* t = itUnit->getFreeGT();
-            if (t != nullptr) {
-                workingTechs.enqueue(t);
-                if (interactive) {
-                    cout << ">> GT #" << t->getID() << " moved to busy.\n";
-                }
-            }
-        }
-        else if (r >= 70 && r < 85) {
-            if (!workingTechs.isEmpty()) {
-                Technician* t = nullptr;
-                workingTechs.dequeue(t);
-                if (t != nullptr) {
-                    if (t->isST()) itUnit->returnST(t);
-                    else itUnit->returnGT(t);
-                    if (interactive) {
-                        cout << ">> Technician #" << t->getID() << " returned to free.\n";
-                    }
-                }
-            }
-        }
+    while (true) {
+        processCompletions();
+        processArrivals();
+        processCancellations();
+        itUnit->assignTickets(workingTechs, tick, serviceDuration, problemCount);
 
         if (interactive) {
             if (ui != nullptr) {
                 ui->printScreen(tick,
-                                &waitingUR,
-                                &waitingSR,
-                                &waitingNR,
+                                itUnit->getWaitingURList(),
+                                itUnit->getWaitingSRList(),
+                                itUnit->getWaitingNRList(),
                                 itUnit->getFreeSTList(),
                                 itUnit->getFreeGTList(),
                                 &workingTechs,
@@ -391,11 +368,15 @@ bool Organizer::simulate(bool interactive, UI* ui, const string& outputFile) {
                 cin.get();
             }
         }
+
+        if (allDone()) break;
+        tick++;
     }
+    // tick now holds the final minute T
 
     if (interactive) {
         cout << "               Simulation Finished\n";
-        cout << "   Finished (" << finishedCount << ") + Cancelled (" << cancelledCount << ") == Total (" << totalTickets << ")\n";
+        cout << "   Finished (" << finishedCount << ") + Cancelled (" << cancelledCount << ") of Total (" << totalTickets << ")\n";
     }
 
     if (!outputFile.empty()) {
