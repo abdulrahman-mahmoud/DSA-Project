@@ -7,10 +7,16 @@ Locations::Locations(int numberOfLocations) {
 
     // leave index 0 not used so we can start at index 1 
     locationNames = new string[count + 1];
+
+    ticketCounts = new int[count + 1];
+    for (int i = 0; i <= count; i++) {
+        ticketCounts[i] = 0;
+    }
 }
 
 Locations::~Locations() {
     delete[] locationNames;
+    delete[] ticketCounts;
 }
 
 void Locations::setLocation(int id, const string& name) {
@@ -27,6 +33,22 @@ string Locations::getLocation(int id) const {
     }
 
     return locationNames[id];
+}
+
+void Locations::addTicket(int id) {
+    if (id < 1 || id > count) {
+        return;
+    }
+
+    ticketCounts[id]++;
+}
+
+int Locations::getTicketCount(int id) const {
+    if (id < 1 || id > count) {
+        return 0;
+    }
+
+    return ticketCounts[id];
 }
 
 int Locations::getCount() const {
