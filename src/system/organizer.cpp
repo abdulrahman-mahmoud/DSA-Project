@@ -10,35 +10,48 @@ Organizer::Organizer() {
     cancelledCount = 0;
     tick       = 0;
     srand(0);
-    itUnit = new ITUnit(1, 2);
+    itUnit = nullptr;
     locations = nullptr;
     serviceDuration = nullptr;
+    problemCategory = nullptr;
     problemCount = 0;
 }
 
 Organizer::~Organizer() {
     Request* req = nullptr;
-    while (waitingSR.dequeue(req))        { delete req; }
-    while (waitingNR.dequeue(req))        { delete req; }
-    while (waitingUR.dequeue(req))        { delete req; }
+    while (pendingArrivals.dequeue(req))  { delete req; }
     while (CompletedTickets.dequeue(req)) { delete req; }
     while (CancelRequests.dequeue(req))   { delete req; }
+
+    if (itUnit != nullptr) {
+        while ((req = itUnit->getWaitingUR()) != nullptr) { delete req; }
+        while ((req = itUnit->getWaitingSR()) != nullptr) { delete req; }
+        while ((req = itUnit->getWaitingNR()) != nullptr) { delete req; }
+    }
+
+    // requests still in service belong to the working technicians
+    Technician* tech = nullptr;
+    while (workingTechs.dequeue(tech)) {
+        if (tech != nullptr) {
+            delete tech->getCurrentRequest();
+        }
+    }
+
     delete itUnit;
     delete locations;
     delete[] serviceDuration;
+    delete[] problemCategory;
 }
 
 void Organizer::addRequest(Request* req) {
     if (req == nullptr) return;
 
-    if (req->getType() == SR) {
-        waitingSR.enqueue(req);
-    } else if (req->getType() == UR) {
-        waitingUR.enqueue(req);
-    } else {
-        waitingNR.enqueue(req);
-    }
+    pendingArrivals.enqueue(req);
     totalTickets++;
+
+    if (locations != nullptr) {
+        locations->addTicket(req->getLID());
+    }
 }
 
 void Organizer::loadSampleData() {
@@ -64,10 +77,14 @@ bool Organizer::loadInputFile(const string& filename) {
 
     in >> problemCount;
     serviceDuration = new int[problemCount + 1];
+    problemCategory = new char[problemCount + 1];
+    serviceDuration[0] = 0;
+    problemCategory[0] = ' ';
     for (int i = 1; i <= problemCount; i++) {
         char cat;
         int dur;
         in >> cat >> dur;
+        problemCategory[i] = cat;
         serviceDuration[i] = dur;
     }
 
@@ -76,6 +93,7 @@ bool Organizer::loadInputFile(const string& filename) {
     delete itUnit;
     itUnit = new ITUnit(stCount, gtCount);
 
+    // every request is created once and waits in pendingArrivals until its QT
     int R;
     in >> R;
     for (int i = 0; i < R; i++) {
@@ -98,7 +116,6 @@ bool Organizer::loadInputFile(const string& filename) {
     for (int i = 0; i < C; i++) {
         int ct, rid;
         in >> ct >> rid;
-        // Store cancellation records (do not discard input data).
         cancelRecordCT.enqueue(ct);
         cancelRecordRID.enqueue(rid);
     }
@@ -106,16 +123,53 @@ bool Organizer::loadInputFile(const string& filename) {
     return true;
 }
 
+// moves requests with QT <= currentTime into the ITUnit waiting lists
+void Organizer::releaseArrivals(int currentTime) {
+    if (itUnit == nullptr) return;
+
+    Request* req = nullptr;
+    while (pendingArrivals.peek(req) && req->getQT() <= currentTime) {
+        pendingArrivals.dequeue(req);
+
+        if (req->getType() == SR) {
+            itUnit->addWaitingSR(req);
+        } else if (req->getType() == UR) {
+            itUnit->addWaitingUR(req);
+        } else {
+            itUnit->addWaitingNR(req);
+        }
+    }
+}
+
+// applies cancellation records with CT <= currentTime, in input order
+void Organizer::processCancellations(int currentTime) {
+    if (itUnit == nullptr) return;
+
+    int ct = 0;
+    int rid = 0;
+    while (cancelRecordCT.peek(ct) && ct <= currentTime) {
+        cancelRecordCT.dequeue(ct);
+        cancelRecordRID.dequeue(rid);
+
+        Request* req = itUnit->cancelNR(rid, workingTechs, currentTime);
+        if (req != nullptr) {
+            req->setStatus(CANCELLED);
+            CancelRequests.enqueue(req);
+            cancelledCount++;
+        }
+    }
+}
+
 void Organizer::printState() const {
     cout << "           [Step " << tick << "]\n";
-    cout << "WaitingSR (" << waitingSR.getCount() << "): ";
-    waitingSR.print();
+    cout << "WaitingSR (" << itUnit->getWaitingSRCount() << "): ";
+    itUnit->getWaitingSRList()->print();
 
-    cout << "WaitingNR (" << waitingNR.getCount() << "): ";
-    waitingNR.print();
+    cout << "WaitingNR (" << itUnit->getWaitingNRCount() << "): ";
+    itUnit->getWaitingNRList()->print();
 
-    cout << "WaitingUR (" << waitingUR.getCount() << "): ";
-    waitingUR.print();
+    cout << "WaitingUR (" << itUnit->getWaitingURCount() << "): ";
+    itUnit->getWaitingURList()->print();
 
     cout << "Completed (" << CompletedTickets.getCount() << "): ";
     CompletedTickets.print();
@@ -130,11 +184,16 @@ void Organizer::printState() const {
 }
 
 void Organizer::simulate(bool interactive) {
+    WaitingSR& waitingSR = *itUnit->getWaitingSRList();
+    WaitingNR& waitingNR = *itUnit->getWaitingNRList();
+    WaitingUR& waitingUR = *itUnit->getWaitingURList();
+
     cout << "       Starting Simulation (Total: " << totalTickets << " Tickets) \n\n";
     printState();
 
     while (finishedCount + cancelledCount < totalTickets) {
         tick++;
+        releaseArrivals(tick);
 
         int r = (rand() % 100) + 1;
 
