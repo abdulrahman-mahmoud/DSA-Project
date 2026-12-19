@@ -21,7 +21,6 @@ public:
 
     int getCount() const;
 
-    // per-location ticket counts (used by the output statistics)
     void addTicket(int id);
     int getTicketCount(int id) const;
 };

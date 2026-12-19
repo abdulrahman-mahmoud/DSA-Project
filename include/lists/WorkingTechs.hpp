@@ -25,9 +25,7 @@ public:
         return reqA->getRID() < reqB->getRID();
     }
 
-    // Unlinks the technician whose current ticket has this RID (O(n)).
-    // Returns true and sets 'out' if found. It does not check the ticket type:
-    // the caller (ITUnit) decides NR-only eligibility and frees the technician.
+    // removes the tech working on ticket rid
     bool cancelWorkingNR(int rid, Technician*& out) {
         out = nullptr;
         Node<Technician*>* prev = nullptr;
@@ -53,7 +51,6 @@ public:
         return false;
     }
 
-    // prints each working technician with its ticket, e.g. "3(R1) 2(R3)"
     void print() const {
         if (isEmpty()) {
             cout << "empty" << endl;
