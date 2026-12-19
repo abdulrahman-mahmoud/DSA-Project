@@ -52,10 +52,9 @@ public:
     ~Organizer();
 
     void addRequest(Request* req);
-    void loadSampleData();
+
     bool simulate(bool interactive = false, UI* ui = nullptr,const string& outputFile = "");
     bool writeOutputFile(const string& filename);
-    void printState() const;
 
     // organizer loader function added by hassan
     bool loadInputFile(const string& filename);

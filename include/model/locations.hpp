@@ -7,6 +7,7 @@ using namespace std;
 class Locations {
 private:
     string* locationNames;
+    int* ticketCounts;      // number of tickets requested from each location
     int count;
 
 public:
@@ -15,6 +16,9 @@ public:
 
     void setLocation(int id, const string& name);
     string getLocation(int id) const;
+
+    void addTicket(int id);
+    int getTicketCount(int id) const;
 
     int getCount() const;
 };

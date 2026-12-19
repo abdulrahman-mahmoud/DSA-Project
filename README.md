@@ -330,15 +330,15 @@ flowchart TD
 
 ### Current implementation status
 
-This repository currently contains the Phase 1 snapshot of `Organizer::simulate`:
+The Phase 2 workflow shown above is implemented:
 
-- `loadInputFile` parses all input blocks and stores requests/cancellation records.
-- Requests are currently inserted into waiting lists immediately while loading; they are not yet released at their `QT` minute.
-- Cancellation records are stored in `cancelRecordCT` / `cancelRecordRID` but are not yet processed by the simulation loop.
-- `Organizer::simulate` currently runs the Phase 1 random event loop (`rand()`), not the deterministic Phase 2 loop shown above.
-- Output-file writing and full statistics are not yet implemented.
-
-The diagrams above describe the complete intended Phase 2 workflow and the loader that is already present.
+- `loadInputFile` parses all input blocks. Requests are kept in a pending queue (`allRequests`) and cancellation records are stored in `cancelRecordCT` / `cancelRecordRID`.
+- `Organizer::simulate` is a deterministic loop that starts at minute 1. Each minute it runs completions, arrivals (requests are released to the `ITUnit` waiting lists at their `QT`), cancellations, `ITUnit` assignment, the UI display (interactive mode only), and then advances time.
+- The simulation ends when all requests and cancellation records are consumed, all waiting lists are empty and every technician is free. The final minute is the simulation time `T`.
+- `Organizer::writeOutputFile` writes the completed-ticket table (`FT RID QT WT ST AT TID LID`) and the statistics (totals by type, cancellations, average waiting / resolution / busy time, utilisation, per-technician busy times and per-location ticket counts). Both modes write identical files.
+- The waiting lists live only in `ITUnit`. `Organizer` owns the pending, completed and cancelled queues and the working technicians.
+- `UI::printScreen` is the only per-minute display (the old `Organizer::printState` was removed).
+- Expected outputs for the test inputs are in `Outputs/`.
 
 ## How Contributors' Modules Interact with the Input File
 
@@ -401,7 +401,7 @@ flowchart LR
    - location names become `Locations` entries (Hassan),
    - problem rows become service durations indexed by `PC` (stored in `Organizer`),
    - technician counts create an `ITUnit` with `Technician` objects (Abdel Rahman),
-   - request rows allocate `Request` objects (Abdelwahab) that are stored in waiting lists,
+   - request rows allocate `Request` objects (Abdelwahab) that wait in a pending queue until their `QT`,
    - cancellation rows are stored as `CT` / `RID` pairs for the simulation loop.
 3. **`ITUnit` (Abdel Rahman)** owns the waiting lists and free technician lists. It receives technician counts from the input file's `ST_count GT_count` row and later performs technician selection and cancellation handling.
 4. **`WaitingUR` (Mohamed)** uses `PriQueue` ordering to keep urgent requests sorted by `PR`, `QT`, and `RID`, directly matching the `PR` column in UR request rows.

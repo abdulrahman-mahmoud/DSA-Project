@@ -7,5 +7,8 @@ Phase2_Leftover_List.pdf
 VIdeo_link.txt
 contributor_info.txt
 main.exe
+*.exe
+tmp_in*.txt
+tmp_out*.txt
 /.arena-artifacts
 /node_modules

@@ -1,6 +1,5 @@
 #include "system/organizer.hpp"
 #include "system/UI.hpp"
-#include <cstdlib>
 #include <fstream>
 #include <string>
 
@@ -12,7 +11,6 @@ Organizer::Organizer() {
     requestSR      = 0;
     requestUR      = 0;
     tick       = 0;
-    srand(0);
     itUnit = new ITUnit(1, 2);
     locations = nullptr;
     serviceDuration = nullptr;
@@ -37,18 +35,14 @@ void Organizer::addRequest(Request* req) {
 
     allRequests.enqueue(req);
 
+    if (locations != nullptr) {
+        locations->addTicket(req->getLID());
+    }
+
     if (req->getType() == SR)      requestSR++;
     else if (req->getType() == UR) requestUR++;
     else                           requestNR++;
     totalTickets++;
-}
-
-void Organizer::loadSampleData() {
-    addRequest(new Request(101, 1, 1, 10, SR, 0));
-    addRequest(new Request(102, 1, 2, 15, NR, 0));
-    addRequest(new Request(103, 2, 1, 20, UR, 3));
-    addRequest(new Request(104, 2, 3, 25, SR, 0));
-    addRequest(new Request(105, 3, 2, 10, NR, 0));
 }
 
 bool Organizer::loadInputFile(const string& filename) {
@@ -106,24 +100,6 @@ bool Organizer::loadInputFile(const string& filename) {
     }
 
     return true;
-}
-
-void Organizer::printState() const {
-    cout << "           [Step " << tick << "]\n";
-    cout << "WaitingSR (" << itUnit->getWaitingSRCount() << ")\n";
-    cout << "WaitingNR (" << itUnit->getWaitingNRCount() << ")\n";
-    cout << "WaitingUR (" << itUnit->getWaitingURCount() << ")\n";
-
-    cout << "Completed (" << CompletedTickets.getCount() << "): ";
-    CompletedTickets.print();
-
-    cout << "Cancelled (" << CancelRequests.getCount() << "): ";
-    CancelRequests.print();
-
-    cout << "Progress: Finished=" << finishedCount
-         << " + Cancelled=" << cancelledCount
-         << " = " << (finishedCount + cancelledCount)
-         << " / " << totalTickets << "\n\n";
 }
 
 static void writeTwoDecimals(ofstream& out, double value) {
@@ -268,6 +244,16 @@ bool Organizer::writeOutputFile(const string& filename) {
     }
     out << " Total = " << totalBusy << " minutes.\n";
 
+    // extra line after the required ones: tickets per location
+    if (locations != nullptr) {
+        out << "Location counts:";
+        for (int i = 1; i <= locations->getCount(); i++) {
+            out << " " << locations->getLocation(i) << " = " << locations->getTicketCount(i);
+            if (i < locations->getCount()) out << ";";
+        }
+        out << "\n";
+    }
+
     delete[] completedRows;
     return true;
 }
@@ -350,23 +336,17 @@ bool Organizer::simulate(bool interactive, UI* ui, const string& outputFile) {
         processCancellations();
         itUnit->assignTickets(workingTechs, tick, serviceDuration, problemCount);
 
-        if (interactive) {
-            if (ui != nullptr) {
-                ui->printScreen(tick,
-                                itUnit->getWaitingURList(),
-                                itUnit->getWaitingSRList(),
-                                itUnit->getWaitingNRList(),
-                                itUnit->getFreeSTList(),
-                                itUnit->getFreeGTList(),
-                                &workingTechs,
-                                &CompletedTickets,
-                                &CancelRequests);
-                ui->waitForEnter();
-            } else {
-                printState();
-                cout << "Press Enter to advance to the next minute.\n";
-                cin.get();
-            }
+        if (interactive && ui != nullptr) {
+            ui->printScreen(tick,
+                            itUnit->getWaitingURList(),
+                            itUnit->getWaitingSRList(),
+                            itUnit->getWaitingNRList(),
+                            itUnit->getFreeSTList(),
+                            itUnit->getFreeGTList(),
+                            &workingTechs,
+                            &CompletedTickets,
+                            &CancelRequests);
+            ui->waitForEnter();
         }
 
         if (allDone()) break;
