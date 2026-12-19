@@ -17,6 +17,7 @@ Locations::Locations(int numberOfLocations) {
 Locations::~Locations() {
     delete[] locationNames;
     delete[] ticketCounts;
+<<<<<<< HEAD
 }
 
 void Locations::addTicket(int id) {
@@ -33,6 +34,8 @@ int Locations::getTicketCount(int id) const {
     }
 
     return ticketCounts[id];
+=======
+>>>>>>> 43d484fe499d0fdedc338c37a76cd730f5507eea
 }
 
 void Locations::setLocation(int id, const string& name) {
@@ -49,6 +52,22 @@ string Locations::getLocation(int id) const {
     }
 
     return locationNames[id];
+}
+
+void Locations::addTicket(int id) {
+    if (id < 1 || id > count) {
+        return;
+    }
+
+    ticketCounts[id]++;
+}
+
+int Locations::getTicketCount(int id) const {
+    if (id < 1 || id > count) {
+        return 0;
+    }
+
+    return ticketCounts[id];
 }
 
 int Locations::getCount() const {
