@@ -42,7 +42,7 @@ int main() {
         cout << "\nFailed to create output file: " << outputFile << "\n";
     }
 
-    cout << "Simulation ends.\n";
+    
     cout << "Press Enter to close...";
     cin.get();
     return 0;
