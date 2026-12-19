@@ -154,9 +154,7 @@ int ITUnit::getDurationByPC(Queue<int>& serviceDuration, int pc) const {
     return duration;
 }
 
-void ITUnit::assignTickets(WorkingTechs& working,
-                           int currentTime,
-                           Queue<int>& serviceDuration) {
+void ITUnit::assignTickets(WorkingTechs& working,int currentTime, Queue<int>& serviceDuration) {
     if (serviceDuration.isEmpty()) {
         return;
     }
