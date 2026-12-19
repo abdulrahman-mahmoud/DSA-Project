@@ -23,6 +23,9 @@ int Technician::getID() const {
 int Technician::getBusyTime()const{
     return busyTime;
 }
+string Technician::getType() const {
+    return type;
+}
 bool Technician::isST()const{
     if(type == "ST" || type == "st"){
         return true;
@@ -31,11 +34,31 @@ bool Technician::isST()const{
         return false;
     }
 }
+void Technician:: addBusyTime(int minutes){
+    if(minutes > 0){
+        busyTime += minutes;
+    }
+}
 void Technician:: assign(Request* request){
     currentRequest = request;
 }
 void Technician:: complete(){
     if(currentRequest != nullptr){
+        int finishTime = currentRequest->getFT();
+        int assignTime = currentRequest->getAT();
+        if(finishTime > assignTime){
+            addBusyTime(finishTime - assignTime);
+        }
+        currentRequest->setStatus(COMPLETED);
+        currentRequest = nullptr;
+    }
+}
+void Technician:: complete(int currentTime){
+    if(currentRequest != nullptr){
+        int assignTime = currentRequest->getAT();
+        if(currentTime > assignTime){
+            addBusyTime(currentTime - assignTime);
+        }
         currentRequest->setStatus(COMPLETED);
         currentRequest = nullptr;
     }
