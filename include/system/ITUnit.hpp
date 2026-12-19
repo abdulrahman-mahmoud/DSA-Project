@@ -22,7 +22,7 @@ private:
     WaitingSR waitingSR;
     WaitingUR waitingUR;
 
-    Technician* technicians;
+    FreeTechnicianList allTechnicians;
 
     int stCount;
     int gtCount;
@@ -41,8 +41,9 @@ public:
     int getSTCount() const;
     int getGTCount() const;
     int getTechnicianCount() const;
-    Technician* getTechnicians() const;
-    
+    int getTotalBusyTime() const;
+    int getTechnicianBusyTime(int id) const;
+
     void returnST(Technician* technician);
     void returnGT(Technician* technician);
 

@@ -274,12 +274,8 @@ bool Organizer::writeOutputFile(const string& filename) {
     int technicianCount = itUnit->getTechnicianCount();
     int stCount = itUnit->getSTCount();
     int gtCount = itUnit->getGTCount();
-    Technician* technicians = itUnit->getTechnicians();
 
-    int totalBusy = 0;
-    for (int i = 0; i < technicianCount; i++) {
-        totalBusy += technicians[i].getBusyTime();
-    }
+    int totalBusy = itUnit->getTotalBusyTime();
 
     double avgWaiting = 0.0;
     double avgResolution = 0.0;
@@ -324,10 +320,10 @@ bool Organizer::writeOutputFile(const string& filename) {
     out << "%\n";
 
     out << "Individual busy times:";
-    for (int i = 0; i < technicianCount; i++) {
-        out << " technician " << technicians[i].getID()
-            << " = " << technicians[i].getBusyTime();
-        if (i + 1 < technicianCount) out << ";";
+    for (int id = 1; id <= technicianCount; id++) {
+        out << " technician " << id
+            << " = " << itUnit->getTechnicianBusyTime(id);
+        if (id < technicianCount) out << ";";
         else out << ".";
     }
     out << " Total = " << totalBusy << " minutes.\n";
