@@ -21,6 +21,7 @@ private:
     int AT;               // time request is assigned
     int ST;               // service start time
     int FT;               // service finish time
+    int TID;              // assigned technician ID
 
 public:
     Request(int rid, int qt, int lid, int pc, RequestType t, int pr) {
@@ -33,6 +34,7 @@ public:
         AT     = 0;
         ST     = 0;
         FT     = 0;
+        TID    = 0;
         status = WAITING;
     }
 
@@ -44,6 +46,7 @@ public:
     int getAT()                const { return AT; }
     int getST()                const { return ST; }
     int getFT()                const { return FT; }
+    int getTID()               const { return TID; }
     RequestType getType()      const { return type; }
     RequestStatus getStatus()  const { return status; }
 
@@ -55,6 +58,7 @@ public:
     void setAT(int at)                 { AT = at; }
     void setST(int st)                 { ST = st; }
     void setFT(int ft)                 { FT = ft; }
+    void setTID(int tid)               { TID = tid; }
     void setType(RequestType t)        { type = t; }
     void setStatus(RequestStatus s)    { status = s; }
 
