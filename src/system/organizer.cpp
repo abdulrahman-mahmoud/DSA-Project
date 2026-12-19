@@ -243,6 +243,7 @@ bool Organizer::writeOutputFile(const string& filename) {
     }
 
     // Write completed rows + collect statistics.
+    out << "FT RID QT WT ST AT TID LID \n";
     int completedNR = 0;
     int completedSR = 0;
     int completedUR = 0;
@@ -331,6 +332,15 @@ bool Organizer::writeOutputFile(const string& filename) {
     }
     out << " Total = " << totalBusy << " minutes.\n";
 
+    out << "Location counts:";
+    if (locations != nullptr) {
+        for (int i = 1; i <= locations->getCount(); i++) {
+            out << " " << locations->getLocation(i) << " = " << locations->getTicketCount(i);
+            if (i < locations->getCount()) out << ";";
+        }
+    }
+    out << "\n";
+
     delete[] completedRows;
     return true;
 }
@@ -342,7 +352,7 @@ bool Organizer::simulate(bool interactive, UI* ui, const string& outputFile) {
         cout << "       Starting Simulation (Total: " << totalTickets << " Tickets) \n\n";
     }
 
-    while (finishedCount + cancelledCount < totalTickets) {
+    while (finishedCount + cancelledCount < totalTickets || !pendingArrivals.isEmpty() || !cancelRecordCT.isEmpty()) {
         tick++;
 
         // 1) Complete services finishing at this minute (WorkingTechs is ordered by FT, then RID)

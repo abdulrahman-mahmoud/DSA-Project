@@ -18,9 +18,9 @@ private:
     RequestType type;
     RequestStatus status;
     int PR;               // priority for UR
-    int AT;               // time request is assigned
-    int ST;               // service start time
-    int FT;               // service finish time
+    int AT;               // time request is assigned (-1 until assigned)
+    int ST;               // service start time (-1 until assigned)
+    int FT;               // service finish time (-1 until assigned)
     int TID;              // assigned technician ID
 
 public:
@@ -31,9 +31,9 @@ public:
         PC     = pc;
         type   = t;
         PR     = pr;
-        AT     = 0;
-        ST     = 0;
-        FT     = 0;
+        AT     = -1;
+        ST     = -1;
+        FT     = -1;
         TID    = 0;
         status = WAITING;
     }
@@ -62,32 +62,16 @@ public:
     void setType(RequestType t)        { type = t; }
     void setStatus(RequestStatus s)    { status = s; }
 
-    // print if u give parameter as request object itself
+    // print only the RID if u give parameter as request object itself
     friend ostream& operator<<(ostream& os, const Request& req) {
-        os << "\n      ID:                  " << req.RID    << "\n"
-           << "      Queue Time:          " << req.QT     << "\n"
-           << "      Location:            " << req.LID    << "\n"
-           << "      Type of Code:        " << req.PC     << "\n"
-           << "      Time of Assignment:  " << req.AT     << "\n"
-           << "      Service Time:        " << req.ST     << "\n"
-           << "      Finish Time:         " << req.FT     << "\n"
-           << "      Type:                " << req.type   << "\n"
-           << "      Status:              " << req.status << "\n";
+        os << req.RID;
         return os;
     }
 
-    // print if u give parameter as pointer to request object
+    // print only the RID if u give parameter as pointer to request object
     friend ostream& operator<<(ostream& os, const Request* req) {
         if (req != nullptr) {
-            os << "\n      ID:                  " << req->RID    << "\n"
-               << "      Queue Time:          " << req->QT     << "\n"
-               << "      Location:            " << req->LID    << "\n"
-               << "      Type of Code:        " << req->PC     << "\n"
-               << "      Time of Assignment:  " << req->AT     << "\n"
-               << "      Service Time:        " << req->ST     << "\n"
-               << "      Finish Time:         " << req->FT     << "\n"
-               << "      Type:                " << req->type   << "\n"
-               << "      Status:              " << req->status << "\n";
+            os << req->RID;
         } else {
             os << "null";
         }
