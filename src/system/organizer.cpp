@@ -14,9 +14,6 @@ Organizer::Organizer() {
     tick       = 0;
     itUnit = nullptr;
     locations = nullptr;
-    serviceDuration = nullptr;
-    problemCategory = nullptr;
-    problemCount = 0;
 }
 
 Organizer::~Organizer() {
@@ -41,8 +38,6 @@ Organizer::~Organizer() {
 
     delete itUnit;
     delete locations;
-    delete[] serviceDuration;
-    delete[] problemCategory;
 }
 
 void Organizer::addRequest(Request* req) {
@@ -84,17 +79,14 @@ bool Organizer::loadInputFile(const string& filename) {
         locations->setLocation(i, name);
     }
 
+    int problemCount;
     in >> problemCount;
-    serviceDuration = new int[problemCount + 1];
-    problemCategory = new char[problemCount + 1];
-    serviceDuration[0] = 0;
-    problemCategory[0] = ' ';
     for (int i = 1; i <= problemCount; i++) {
         char cat;
         int dur;
         in >> cat >> dur;
-        problemCategory[i] = cat;
-        serviceDuration[i] = dur;
+        problemCategory.enqueue(cat);
+        serviceDuration.enqueue(dur);
     }
 
     int stCount, gtCount;
@@ -375,7 +367,7 @@ bool Organizer::simulate(bool interactive, UI* ui, const string& outputFile) {
         processCancellations(tick);
 
         // 4) Assign waiting tickets: UR (GT, then ST), SR (ST only), NR (GT only)
-        itUnit->assignTickets(workingTechs, tick, serviceDuration, problemCount);
+        itUnit->assignTickets(workingTechs, tick, serviceDuration);
 
         // 5) Display state in interactive mode
         if (interactive) {

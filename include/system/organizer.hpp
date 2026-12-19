@@ -36,9 +36,8 @@ private:
 
     // added by hassan for organizer loader
     Locations* locations;
-    int* serviceDuration;
-    char* problemCategory;
-    int problemCount;
+    Queue<int> serviceDuration;
+    Queue<char> problemCategory;
 
 public:
     Organizer();

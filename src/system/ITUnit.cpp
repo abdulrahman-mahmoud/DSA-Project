@@ -138,11 +138,26 @@ int ITUnit::getWaitingURCount() const{
     return waitingUR.getCount();
 }
 
+int ITUnit::getDurationByPC(Queue<int>& serviceDuration, int pc) const {
+    int count = serviceDuration.getCount();
+    int duration = -1;
+
+    for (int i = 1; i <= count; i++) {
+        int value = 0;
+        serviceDuration.dequeue(value);
+        serviceDuration.enqueue(value);
+        if (i == pc) {
+            duration = value;
+        }
+    }
+
+    return duration;
+}
+
 void ITUnit::assignTickets(WorkingTechs& working,
                            int currentTime,
-                           const int* serviceDuration,
-                           int problemCount) {
-    if (serviceDuration == nullptr || problemCount <= 0) {
+                           Queue<int>& serviceDuration) {
+    if (serviceDuration.isEmpty()) {
         return;
     }
 
@@ -168,7 +183,7 @@ void ITUnit::assignTickets(WorkingTechs& working,
                 break;
             }
 
-            int duration = serviceDuration[request->getPC()];
+            int duration = getDurationByPC(serviceDuration, request->getPC());
             request->setAT(currentTime);
             request->setST(currentTime);
             request->setFT(currentTime + duration);
@@ -194,7 +209,7 @@ void ITUnit::assignTickets(WorkingTechs& working,
                 break;
             }
 
-            int duration = serviceDuration[request->getPC()];
+            int duration = getDurationByPC(serviceDuration, request->getPC());
             request->setAT(currentTime);
             request->setST(currentTime);
             request->setFT(currentTime + duration);
@@ -220,7 +235,7 @@ void ITUnit::assignTickets(WorkingTechs& working,
                 break;
             }
 
-            int duration = serviceDuration[request->getPC()];
+            int duration = getDurationByPC(serviceDuration, request->getPC());
             request->setAT(currentTime);
             request->setST(currentTime);
             request->setFT(currentTime + duration);
