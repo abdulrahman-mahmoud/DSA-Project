@@ -86,10 +86,7 @@ public:
 
         Node<T>* current = front;
         while (current != nullptr) {
-            cout << current->data;
-            if (current->next != nullptr) {
-                cout << "      ---------------------------------\n";
-            }
+            cout << current->data << " ";
             current = current->next;
         }
         cout << endl;
