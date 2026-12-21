@@ -33,9 +33,7 @@ private:
 public:
 
     ITUnit(int numberOfST, int numberOfGT);
-    ITUnit(const ITUnit&) = delete;
-    ITUnit& operator=(const ITUnit&) = delete;
-
+    
     // Technician stuff
     Technician* getFreeST();
     Technician* getFreeGT();
