@@ -8,6 +8,7 @@ VIdeo_link.txt
 contributor_info.txt
 main.exe
 *.exe
+project-explained.html
 tmp_in*.txt
 tmp_out*.txt
 /.arena-artifacts
