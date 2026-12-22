@@ -5,18 +5,16 @@ ITUnit::ITUnit(int numberOfST, int numberOfGT) {
     stCount = numberOfST;
     gtCount = numberOfGT;
 
-    technicians = new Technician[stCount + gtCount];
-
     for (int i = 0; i < stCount; i++) {
-        technicians[i] = Technician(i + 1, "ST");
-        freeST.insert(&technicians[i]);
+        Technician* technician = new Technician(i + 1, "ST");
+        allTechnicians.insert(technician);
+        freeST.insert(technician);
     }
 
     for (int i = 0; i < gtCount; i++) {
-        technicians[stCount + i] =
-            Technician(stCount + i + 1, "GT");
-
-        freeGT.insert(&technicians[stCount + i]);
+        Technician* technician = new Technician(stCount + i + 1, "GT");
+        allTechnicians.insert(technician);
+        freeGT.insert(technician);
     }
 }
 
@@ -48,8 +46,12 @@ int ITUnit::getTechnicianCount() const {
     return stCount + gtCount;
 }
 
-Technician* ITUnit::getTechnicians() const {
-    return technicians;
+int ITUnit::getTotalBusyTime() const {
+    return allTechnicians.getTotalBusyTime();
+}
+
+int ITUnit::getTechnicianBusyTime(int id) const {
+    return allTechnicians.getBusyTimeByID(id);
 }
 
 void ITUnit::returnST(Technician* technician){
@@ -136,20 +138,31 @@ int ITUnit::getWaitingURCount() const{
     return waitingUR.getCount();
 }
 
-void ITUnit::assignTickets(WorkingTechs& working,
-                           int currentTime,
-                           const int* serviceDuration,
-                           int problemCount) {
-    if (serviceDuration == nullptr || problemCount <= 0) {
+int ITUnit::getDurationByPC(Queue<int>& serviceDuration, int pc) const {
+    int count = serviceDuration.getCount();
+    int duration = -1;
+
+    for (int i = 1; i <= count; i++) {
+        int value = 0;
+        serviceDuration.dequeue(value);
+        serviceDuration.enqueue(value);
+        if (i == pc) {
+            duration = value;
+        }
+    }
+
+    return duration;
+}
+
+void ITUnit::assignTickets(WorkingTechs& working,int currentTime, Queue<int>& serviceDuration) {
+    if (serviceDuration.isEmpty()) {
         return;
     }
 
     bool assignedAny = false;
     do {
         assignedAny = false;
-
-        // Urgent requests: priority queue order already enforced by WaitingUR.
-        // Try General Technicians first, then Specialist Technicians.
+        // UR stuff
         while (!waitingUR.isEmpty() && (!freeGT.isEmpty() || !freeST.isEmpty())) {
             Request* request = nullptr;
             waitingUR.dequeue(request);
@@ -168,7 +181,7 @@ void ITUnit::assignTickets(WorkingTechs& working,
                 break;
             }
 
-            int duration = serviceDuration[request->getPC()];
+            int duration = getDurationByPC(serviceDuration, request->getPC());
             request->setAT(currentTime);
             request->setST(currentTime);
             request->setFT(currentTime + duration);
@@ -180,7 +193,7 @@ void ITUnit::assignTickets(WorkingTechs& working,
             assignedAny = true;
         }
 
-        // Specialist requests: FCFS, Specialist Technicians only.
+        // SR stuff
         while (!waitingSR.isEmpty() && !freeST.isEmpty()) {
             Request* request = nullptr;
             waitingSR.dequeue(request);
@@ -194,7 +207,7 @@ void ITUnit::assignTickets(WorkingTechs& working,
                 break;
             }
 
-            int duration = serviceDuration[request->getPC()];
+            int duration = getDurationByPC(serviceDuration, request->getPC());
             request->setAT(currentTime);
             request->setST(currentTime);
             request->setFT(currentTime + duration);
@@ -206,7 +219,7 @@ void ITUnit::assignTickets(WorkingTechs& working,
             assignedAny = true;
         }
 
-        // Normal requests: FCFS, General Technicians only.
+        // NR stuff
         while (!waitingNR.isEmpty() && !freeGT.isEmpty()) {
             Request* request = nullptr;
             waitingNR.dequeue(request);
@@ -220,7 +233,7 @@ void ITUnit::assignTickets(WorkingTechs& working,
                 break;
             }
 
-            int duration = serviceDuration[request->getPC()];
+            int duration = getDurationByPC(serviceDuration, request->getPC());
             request->setAT(currentTime);
             request->setST(currentTime);
             request->setFT(currentTime + duration);
@@ -288,5 +301,8 @@ Request* ITUnit::cancelNR(int rid, WorkingTechs& working, int currentTime) {
 }
 
 ITUnit::~ITUnit() {
-    delete[] technicians;
+    Technician* technician = nullptr;
+    while (allTechnicians.dequeue(technician)) {
+        delete technician;
+    }
 }

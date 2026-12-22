@@ -8,7 +8,6 @@ class WorkingTechs : public PriQueue<Technician*> {
 public:
 
     bool isHigher(Technician* const& a, Technician* const& b) const override {
-        // Phase 1 technicians may have no assigned ticket (nullptr).
         Request* reqA = (a != nullptr) ? a->getCurrentRequest() : nullptr;
         Request* reqB = (b != nullptr) ? b->getCurrentRequest() : nullptr;
 
@@ -25,7 +24,6 @@ public:
         return reqA->getRID() < reqB->getRID();
     }
 
-    // removes the tech working on ticket rid
     bool cancelWorkingNR(int rid, Technician*& out) {
         out = nullptr;
         Node<Technician*>* prev = nullptr;

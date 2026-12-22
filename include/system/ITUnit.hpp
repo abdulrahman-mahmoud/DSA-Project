@@ -5,6 +5,7 @@ it manges the it dep all , from Waiting NR SR UR and Techniacal
 #ifndef ITUNIT
 #define ITUNIT
 
+#include "ds/queue.hpp"
 #include "model/Technician.hpp"
 #include "lists/FreeTechnicianList.hpp"
 #include "lists/WaitingNR.hpp"
@@ -22,17 +23,17 @@ private:
     WaitingSR waitingSR;
     WaitingUR waitingUR;
 
-    Technician* technicians;
+    FreeTechnicianList allTechnicians;
 
     int stCount;
     int gtCount;
 
+    int getDurationByPC(Queue<int>& serviceDuration, int pc) const;
+
 public:
 
     ITUnit(int numberOfST, int numberOfGT);
-    ITUnit(const ITUnit&) = delete;
-    ITUnit& operator=(const ITUnit&) = delete;
-
+    
     // Technician stuff
     Technician* getFreeST();
     Technician* getFreeGT();
@@ -41,8 +42,9 @@ public:
     int getSTCount() const;
     int getGTCount() const;
     int getTechnicianCount() const;
-    Technician* getTechnicians() const;
-    
+    int getTotalBusyTime() const;
+    int getTechnicianBusyTime(int id) const;
+
     void returnST(Technician* technician);
     void returnGT(Technician* technician);
 
@@ -68,7 +70,7 @@ public:
     FreeTechnicianList* getFreeGTList();
 
     // Assign tickets and cancelling
-    void assignTickets(WorkingTechs& working,int currentTime,const int* serviceDuration,int problemCount);
+    void assignTickets(WorkingTechs& working,int currentTime,Queue<int>& serviceDuration);
     Request* cancelInServiceNR(int rid, WorkingTechs& working, int currentTime);
     Request* cancelNR(int rid, WorkingTechs& working, int currentTime);
 

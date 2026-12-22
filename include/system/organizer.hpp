@@ -36,9 +36,8 @@ private:
 
     // added by hassan for organizer loader
     Locations* locations;
-    int* serviceDuration;
-    char* problemCategory;
-    int problemCount;
+    Queue<int> serviceDuration;
+    Queue<char> problemCategory;
 
 public:
     Organizer();
@@ -48,9 +47,10 @@ public:
     Organizer& operator=(const Organizer&) = delete;
 
     void addRequest(Request* req);
-
+    void loadSampleData();
     bool simulate(bool interactive = false, UI* ui = nullptr,const string& outputFile = "");
     bool writeOutputFile(const string& filename);
+    void printState() const;
 
     // organizer loader function added by hassan
     bool loadInputFile(const string& filename);

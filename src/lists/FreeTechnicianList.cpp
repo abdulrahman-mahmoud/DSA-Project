@@ -30,6 +30,29 @@ Technician* FreeTechnicianList::remove() {
     return nullptr;
 }
 
+int FreeTechnicianList::getTotalBusyTime() const {
+    int total = 0;
+    Node<Technician*>* current = front;
+    while (current != nullptr) {
+        if (current->data != nullptr) {
+            total += current->data->getBusyTime();
+        }
+        current = current->next;
+    }
+    return total;
+}
+
+int FreeTechnicianList::getBusyTimeByID(int id) const {
+    Node<Technician*>* current = front;
+    while (current != nullptr) {
+        if (current->data != nullptr && current->data->getID() == id) {
+            return current->data->getBusyTime();
+        }
+        current = current->next;
+    }
+    return 0;
+}
+
 void FreeTechnicianList::print() const {
     if (isEmpty()) {
         cout << "empty" << endl;

@@ -10,6 +10,8 @@ public:
 
     void insert(Technician* technician);
     Technician* remove();
+    int getTotalBusyTime() const;
+    int getBusyTimeByID(int id) const;
     void print() const;
 };
 

@@ -13,3 +13,7 @@ tmp_in*.txt
 tmp_out*.txt
 /.arena-artifacts
 /node_modules
+*.docx
+hi.txt
+*.zip
+AbdelRahman_New_Code.md

@@ -26,7 +26,7 @@ void UI::readMode() {
 
     while (true) {
         if (!getline(cin, line)) {
-            interactive = false; // EOF safety: never loop forever
+            interactive = false; 
             return;
         }
         line = trim(line);

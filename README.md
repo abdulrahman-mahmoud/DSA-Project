@@ -415,13 +415,16 @@ flowchart LR
 
 ## Data Structures Used and Why
 
-- `WaitingNR`: derived `Queue<Request*>`. NR tickets are served FCFS, and cancellation needs traversal/removal by RID.
-- `WaitingSR`: `Queue<Request*>`. SR tickets are served FCFS by specialist technicians.
-- `WaitingUR`: priority queue. Urgent tickets need highest `PR` first, then earlier `QT`, then smaller `RID`.
-- `FreeST` / `FreeGT`: priority queue by technician ID. Selects the smallest available eligible technician.
-- `WorkingTechs`: derived priority queue by finish time, then `RID`. Releases technicians in completion order.
-- `CompletedTickets` / `CancelledTickets`: `Queue<Request*>`. Preserves chronological completion/cancellation order.
-- `Locations` / technicians: indexed arrays for O(1) access by ID.
+Every list below is a `Stack`, `Queue`, `PriQueue`, or a class **derived** from them. For each derived class we state (1) that it is derived, (2) its base class, and (3) the additional functions it adds or overrides.
+
+- `WaitingNR`: **derived** from `Queue<Request*>` (FIFO). NR tickets are served FCFS, and cancellation needs removal by ID mid-queue. **Adds:** `cancelByRID` (O(n) unlink).
+- `WaitingSR`: **derived** from `Queue<Request*>` (FIFO). SR tickets are served FCFS by specialist technicians. **Adds:** nothing (plain FIFO is sufficient; SR tickets cannot be cancelled).
+- `WaitingUR`: **derived** from `PriQueue<Request*>`. Urgent tickets need highest `PR` first, then earlier `QT`, then smaller `RID`. **Overrides:** `isHigher` to enforce that ordering.
+- `FreeST` / `FreeGT` (`FreeTechnicianList`): **derived** from `PriQueue<Technician*>`, min-ID ordering, so the smallest eligible free technician is always at the front. **Overrides:** `isHigher`. **Adds:** `insert`, `remove`, `print`, `getTotalBusyTime`, `getBusyTimeByID`. The same class also backs the all-technicians list used for busy-time statistics.
+- `WorkingTechs`: **derived** from `PriQueue<Technician*>`, ordered by finish time then `RID`, so services completing this minute are at the front and technicians are released in completion order. **Overrides:** `isHigher`. **Adds:** `cancelWorkingNR` (O(n) unlink by ticket RID) and `print`.
+- `PendingArrivals` / `CompletedTickets` / `CancelledTickets`: plain `Queue<Request*>` (FIFO). Preserves chronological arrival, completion, and accepted-cancellation order.
+- `Problem configuration` (`serviceDuration`, `problemCategory`): plain `Queue<int>` / `Queue<char>` (FIFO), read in row order; row index = PC.
+- `Locations`: indexed dynamic array (the one permitted exception), O(1) access by location ID; also tracks per-location ticket counts.
 
 ## Build and Run
 
